@@ -14,6 +14,7 @@ namespace FoF\Bookmarks\Search\Filter;
 use Flarum\Search\Database\DatabaseSearchState;
 use Flarum\Search\Filter\FilterInterface;
 use Flarum\Search\SearchState;
+use FoF\Bookmarks\BookmarkTypes;
 use Illuminate\Database\Query\Builder;
 
 /**
@@ -25,6 +26,11 @@ use Illuminate\Database\Query\Builder;
  */
 class DiscussionBookmarkedFilter implements FilterInterface
 {
+    public function __construct(
+        protected BookmarkTypes $types
+    ) {
+    }
+
     public function getFilterKey(): string
     {
         return 'bookmarked';
@@ -32,6 +38,15 @@ class DiscussionBookmarkedFilter implements FilterInterface
 
     public function filter(SearchState $state, array|string $value, bool $negate): void
     {
+        if (! $this->types->discussionsEnabled()) {
+            // Nothing is bookmarked, so only the negated filter matches anything.
+            if (! $negate) {
+                $state->getQuery()->whereRaw('1 = 0');
+            }
+
+            return;
+        }
+
         $actor = $state->getActor();
 
         $method = $negate ? 'whereNotIn' : 'whereIn';

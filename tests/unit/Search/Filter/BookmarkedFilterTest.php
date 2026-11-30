@@ -11,7 +11,9 @@
 
 namespace FoF\Bookmarks\Tests\unit\Search\Filter;
 
+use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\Testing\unit\TestCase;
+use FoF\Bookmarks\BookmarkTypes;
 use FoF\Bookmarks\Search\Filter\DiscussionBookmarkedFilter;
 use FoF\Bookmarks\Search\Filter\PostBookmarkedFilter;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,7 +31,9 @@ class BookmarkedFilterTest extends TestCase
     #[Test]
     public function both_filters_use_the_bookmarked_key(): void
     {
-        $this->assertSame('bookmarked', (new DiscussionBookmarkedFilter())->getFilterKey());
-        $this->assertSame('bookmarked', (new PostBookmarkedFilter())->getFilterKey());
+        $types = new BookmarkTypes($this->createStub(SettingsRepositoryInterface::class));
+
+        $this->assertSame('bookmarked', (new DiscussionBookmarkedFilter($types))->getFilterKey());
+        $this->assertSame('bookmarked', (new PostBookmarkedFilter($types))->getFilterKey());
     }
 }
