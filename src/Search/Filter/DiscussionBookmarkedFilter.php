@@ -26,6 +26,8 @@ use Illuminate\Database\Query\Builder;
  */
 class DiscussionBookmarkedFilter implements FilterInterface
 {
+    public const KEY = 'bookmarked';
+
     public function __construct(
         protected BookmarkTypes $types
     ) {
@@ -33,7 +35,7 @@ class DiscussionBookmarkedFilter implements FilterInterface
 
     public function getFilterKey(): string
     {
-        return 'bookmarked';
+        return self::KEY;
     }
 
     public function filter(SearchState $state, array|string $value, bool $negate): void

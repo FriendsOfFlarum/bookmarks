@@ -105,13 +105,13 @@ This is destructive and irreversible — take a database backup first.
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| Enable discussion bookmarks | On | When off, discussion bookmark controls, the badge, the `is:bookmarked` gambit for discussions and the discussions tab are hidden. |
+| Enable discussion bookmarks | On | When off, discussion bookmark controls (including the button on fof/blog articles), the badge, the `is:bookmarked` gambit for discussions and the discussions tab are hidden. |
 | Enable post bookmarks | On | When off, post bookmark controls, the label, the `is:bookmarked` gambit for posts and the posts tab are hidden. |
 | Show the discussion bookmark control in the sidebar | On | When off, the control moves to the discussion dropdown menu. |
 | Post bookmark button position | Above post (header) | Also available below the post with the quick actions, or in the post menu. |
 | Label bookmarked posts | Off | Shows a label above bookmarked posts. Only applies when the button is not in the header. |
 
-Turning a bookmark type off only hides it: existing bookmarks are kept and come back when it is turned on again. With one type off, the bookmarks page shows only the other type's list, without tabs; with both off, the page and its sidebar link are gone.
+Turning a bookmark type off only hides it: existing bookmarks are kept and come back when it is turned on again. With one type off, the bookmarks page shows only the other type's list, without tabs; with both off, the page and its sidebar link are gone. While a type is off, the API refuses changes to that type's bookmarks with a 403, including removing one.
 
 ---
 

@@ -40,8 +40,7 @@ use Illuminate\Database\Eloquent\Builder;
 class AllowBlogArticlesWhenFilteringBookmarks
 {
     public function __construct(
-        protected BookmarkTypes $types,
-        protected DiscussionBookmarkedFilter $filter
+        protected BookmarkTypes $types
     ) {
     }
 
@@ -85,6 +84,6 @@ class AllowBlogArticlesWhenFilteringBookmarks
      */
     private function filteringOnBookmarks(SearchCriteria $criteria): bool
     {
-        return array_key_exists($this->filter->getFilterKey(), $criteria->filters);
+        return array_key_exists(DiscussionBookmarkedFilter::KEY, $criteria->filters);
     }
 }

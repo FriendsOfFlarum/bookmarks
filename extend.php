@@ -49,29 +49,33 @@ return [
         ->cast('bookmarked_at', 'datetime'),
 
     (new Extend\ApiResource(Resource\DiscussionResource::class))
-        ->fields(fn () => [
-            Schema\Boolean::make('bookmarked')
-                ->get(function (Discussion $discussion): bool {
-                    if (! resolve(BookmarkTypes::class)->discussionsEnabled()) {
-                        return false;
-                    }
+        ->fields(function () {
+            $types = resolve(BookmarkTypes::class);
 
-                    return $discussion->state ? ! is_null($discussion->state->bookmarked_at) : false;
-                })
-                // A write to a non-writable field is refused with a 403 before anything is saved.
-                ->writable(fn () => resolve(BookmarkTypes::class)->discussionsEnabled())
-                // The state row belongs to the actor rather than the discussion, so it is
-                // written after the discussion itself has been saved.
-                ->save(function (Discussion $discussion, bool $value, Context $context): void {
-                    $actor = $context->getActor();
+            return [
+                Schema\Boolean::make('bookmarked')
+                    ->get(function (Discussion $discussion) use ($types): bool {
+                        if (! $types->discussionsEnabled()) {
+                            return false;
+                        }
 
-                    $actor->assertRegistered();
+                        return $discussion->state ? ! is_null($discussion->state->bookmarked_at) : false;
+                    })
+                    // While the admin has this type turned off, a write is refused with a 403 and nothing else in the request is applied; stored bookmarks stay.
+                    ->writable(fn () => $types->discussionsEnabled())
+                    // The state row belongs to the actor rather than the discussion, so it is
+                    // written after the discussion itself has been saved.
+                    ->save(function (Discussion $discussion, bool $value, Context $context): void {
+                        $actor = $context->getActor();
 
-                    $state = $discussion->stateFor($actor);
-                    $state->bookmarked_at = $value ? Carbon::now() : null;
-                    $state->save();
-                }),
-        ]),
+                        $actor->assertRegistered();
+
+                        $state = $discussion->stateFor($actor);
+                        $state->bookmarked_at = $value ? Carbon::now() : null;
+                        $state->save();
+                    }),
+            ];
+        }),
 
     (new Extend\Event())
         ->listen(PostDeleted::class, Listeners\DeleteBookmarksOnPostDeletion::class),
@@ -84,33 +88,37 @@ return [
         ->hasOne('bookmarkState', BookmarkState::class, 'post_id'),
 
     (new Extend\ApiResource(Resource\PostResource::class))
-        ->fields(fn () => [
-            Schema\Boolean::make('bookmarked')
-                // Every post a response serializes, listed or included, has its bookmark
-                // looked up together with the others rather than one at a time: see
-                // BookmarkStateBuffer. That happens during serialization, after `save()`
-                // below, so the response to a bookmark toggle reports what was just written.
-                ->get(fn (Post $post, Context $context) => resolve(BookmarkTypes::class)->postsEnabled()
-                    ? BookmarkStateBuffer::defer($post, $context)
-                    : false)
-                // A write to a non-writable field is refused with a 403 before anything is saved.
-                ->writable(fn () => resolve(BookmarkTypes::class)->postsEnabled())
-                // Written with `save()` rather than `set()` because the pivot row needs the
-                // post's ID, which does not exist until a newly created post is saved.
-                ->save(function (Post $post, bool $value, Context $context): void {
-                    $actor = $context->getActor();
+        ->fields(function () {
+            $types = resolve(BookmarkTypes::class);
 
-                    $actor->assertRegistered();
+            return [
+                Schema\Boolean::make('bookmarked')
+                    // Every post a response serializes, listed or included, has its bookmark
+                    // looked up together with the others rather than one at a time: see
+                    // BookmarkStateBuffer. That happens during serialization, after `save()`
+                    // below, so the response to a bookmark toggle reports what was just written.
+                    ->get(fn (Post $post, Context $context) => $types->postsEnabled()
+                        ? BookmarkStateBuffer::defer($post, $context)
+                        : false)
+                    // While the admin has this type turned off, a write is refused with a 403 and nothing else in the request is applied; stored bookmarks stay.
+                    ->writable(fn () => $types->postsEnabled())
+                    // Written with `save()` rather than `set()` because the pivot row needs the
+                    // post's ID, which does not exist until a newly created post is saved.
+                    ->save(function (Post $post, bool $value, Context $context): void {
+                        $actor = $context->getActor();
 
-                    if ($value) {
-                        // `syncWithoutDetaching` is idempotent, so bookmarking an
-                        // already-bookmarked post is a no-op rather than a duplicate key error.
-                        $post->bookmarks()->syncWithoutDetaching([$actor->id]);
-                    } else {
-                        $post->bookmarks()->detach($actor->id);
-                    }
-                }),
-        ]),
+                        $actor->assertRegistered();
+
+                        if ($value) {
+                            // `syncWithoutDetaching` is idempotent, so bookmarking an
+                            // already-bookmarked post is a no-op rather than a duplicate key error.
+                            $post->bookmarks()->syncWithoutDetaching([$actor->id]);
+                        } else {
+                            $post->bookmarks()->detach($actor->id);
+                        }
+                    }),
+            ];
+        }),
 
     // Defaults are registered so every setting has a usable value in the forum payload
     // before an admin has ever opened the extension page.
