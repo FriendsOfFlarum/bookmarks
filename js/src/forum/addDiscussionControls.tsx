@@ -4,6 +4,7 @@ import app from 'flarum/forum/app';
 import DiscussionPage from 'flarum/forum/components/DiscussionPage';
 import DiscussionControls from 'flarum/forum/utils/DiscussionControls';
 import BookmarkButton from './components/BookmarkButton';
+import { discussionBookmarksEnabled } from '../common/utils/bookmarkTypes';
 
 /**
  * Whether the bookmark control should stand on its own in the discussion sidebar rather
@@ -15,7 +16,7 @@ function useIndependentButton(): boolean {
 
 export default function addDiscussionControls(): void {
   extend(DiscussionControls, 'userControls', (items, discussion: Discussion, context) => {
-    if (!app.session.user) return;
+    if (!app.session.user || !discussionBookmarksEnabled()) return;
 
     // On the discussion page itself the sidebar button takes over, so the dropdown entry
     // would be a duplicate. Elsewhere — the discussion list, for instance — there is no
@@ -26,7 +27,7 @@ export default function addDiscussionControls(): void {
   });
 
   extend(DiscussionPage.prototype, 'sidebarItems', function (items) {
-    if (!app.session.user || !useIndependentButton()) return;
+    if (!app.session.user || !discussionBookmarksEnabled() || !useIndependentButton()) return;
 
     // `discussion` is protected on DiscussionPage, but this runs as an extension of the
     // class, where it is populated by the time sidebarItems is called.

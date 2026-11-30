@@ -13,6 +13,7 @@ import DiscussionListState from 'flarum/forum/states/DiscussionListState';
 import type Mithril from 'mithril';
 import BookmarksPageHero from '../components/BookmarksPageHero';
 import BookmarkedPostListState from '../states/BookmarkedPostListState';
+import { discussionBookmarksEnabled, postBookmarksEnabled } from '../../common/utils/bookmarkTypes';
 
 export type BookmarksTab = 'discussions' | 'posts';
 
@@ -23,9 +24,18 @@ const TAB_ICONS: Record<BookmarksTab, string> = {
   posts: 'far fa-comment',
 };
 
+const TAB_ENABLED: Record<BookmarksTab, () => boolean> = {
+  discussions: discussionBookmarksEnabled,
+  posts: postBookmarksEnabled,
+};
+
+function enabledTabs(): BookmarksTab[] {
+  return TABS.filter((tab) => TAB_ENABLED[tab]());
+}
+
 /**
  * The bookmarks page, listing the actor's bookmarked discussions and posts under one
- * route with a tab for each.
+ * route with a tab for each, or just the one list when an admin has turned a type off.
  *
  * Discussions reuse core's `DiscussionList` via the `bookmarked` filter, so sorting and
  * pagination behave exactly as they do on the index. Posts use their own list state driven
@@ -39,8 +49,9 @@ export default class BookmarksPage extends Page {
   oninit(vnode: Mithril.Vnode<IPageAttrs, this>): void {
     super.oninit(vnode);
 
-    // Guests have no bookmarks, so there is nothing here for them.
-    if (!app.session.user) {
+    // Guests have no bookmarks, and with both bookmark types turned off there is nothing to
+    // list, so there is nothing here for them.
+    if (!this.available()) {
       m.route.set(app.route('index'));
 
       return;
@@ -48,8 +59,12 @@ export default class BookmarksPage extends Page {
 
     // `LinkButton` defaults to `force: true`, so switching tabs re-runs the route and
     // this method. The active tab is therefore read from the URL rather than tracked as
-    // mutable state, which also makes /bookmarks?tab=posts work as a direct link.
-    this.tab = m.route.param('tab') === 'posts' ? 'posts' : 'discussions';
+    // mutable state, which also makes /bookmarks?tab=posts work as a direct link. A tab
+    // naming a turned-off type falls back to the first enabled one.
+    const tabs = enabledTabs();
+    const requested = m.route.param('tab');
+
+    this.tab = tabs.find((tab) => tab === requested) ?? tabs[0];
 
     // The backend exposes a `bookmarked` filter; `is:bookmarked` is only the gambit text
     // the search box translates into it, so the filter is passed directly here.
@@ -71,11 +86,16 @@ export default class BookmarksPage extends Page {
     // its own `<nav>` wrapper plus the item classes its children rely on — notably
     // `App-primaryControl` on the "Start a Discussion" button, which positions it. Building
     // that markup by hand here dropped those classes and shifted the button.
+    //
+    // `loading` keeps the lists, whose states `oninit` skips building, from rendering while
+    // the redirect away from an unavailable page is still pending.
     return (
-      <PageStructure className="BookmarksPage IndexPage" hero={() => this.hero()} sidebar={() => <IndexSidebar />}>
-        <div className="IndexPage-toolbar">
-          <ul className="IndexPage-toolbar-view">{listItems(this.tabItems().toArray())}</ul>
-        </div>
+      <PageStructure className="BookmarksPage IndexPage" loading={!this.available()} hero={() => this.hero()} sidebar={() => <IndexSidebar />}>
+        {enabledTabs().length > 1 && (
+          <div className="IndexPage-toolbar">
+            <ul className="IndexPage-toolbar-view">{listItems(this.tabItems().toArray())}</ul>
+          </div>
+        )}
         {this.content()}
       </PageStructure>
     );
@@ -83,6 +103,10 @@ export default class BookmarksPage extends Page {
 
   hero(): Mithril.Children {
     return <BookmarksPageHero />;
+  }
+
+  private available(): boolean {
+    return !!app.session.user && enabledTabs().length > 0;
   }
 
   private tabItems(): ItemList<Mithril.Children> {

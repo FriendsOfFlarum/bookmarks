@@ -2,10 +2,11 @@ import IndexSidebar from 'flarum/forum/components/IndexSidebar';
 import { extend } from 'flarum/common/extend';
 import LinkButton from 'flarum/common/components/LinkButton';
 import app from 'flarum/forum/app';
+import { discussionBookmarksEnabled, postBookmarksEnabled } from '../common/utils/bookmarkTypes';
 
 export default function addBookmarksNavItem(): void {
   extend(IndexSidebar.prototype, 'navItems', (items) => {
-    if (!app.session.user) return;
+    if (!app.session.user || (!discussionBookmarksEnabled() && !postBookmarksEnabled())) return;
 
     items.add(
       'fof-bookmarks',
