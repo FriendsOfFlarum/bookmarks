@@ -41,7 +41,6 @@ class DiscussionBookmarkedFilter implements FilterInterface
     public function filter(SearchState $state, array|string $value, bool $negate): void
     {
         if (! $this->types->discussionsEnabled()) {
-            // Nothing is bookmarked, so only the negated filter matches anything.
             if (! $negate) {
                 $state->getQuery()->whereRaw('1 = 0');
             }

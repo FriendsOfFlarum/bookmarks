@@ -16,9 +16,6 @@ use Flarum\Http\Exception\RouteNotFoundException;
 use FoF\Bookmarks\BookmarkTypes;
 use Psr\Http\Message\ServerRequestInterface;
 
-/**
- * The bookmarks page has nothing to list while both kinds of bookmark are off.
- */
 class BookmarksPage
 {
     public function __construct(

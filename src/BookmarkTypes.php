@@ -13,12 +13,6 @@ namespace FoF\Bookmarks;
 
 use Flarum\Settings\SettingsRepositoryInterface;
 
-/**
- * Which kinds of bookmark the forum offers.
- *
- * A disabled kind behaves as if nothing of it is bookmarked, but its stored bookmarks
- * are kept, so enabling it again brings them back.
- */
 class BookmarkTypes
 {
     public function __construct(

@@ -15,11 +15,6 @@ use Flarum\Settings\SettingsRepositoryInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 
-/**
- * Discussion and post bookmarks can each be switched off. A disabled type behaves as if
- * nothing of that type is bookmarked, while its stored bookmarks are kept so that
- * switching it back on restores them.
- */
 class BookmarkTypeSettingsTest extends TestCase
 {
     private function patch(string $type, int $id, array $attributes, ?int $actor = 2): ResponseInterface
@@ -39,10 +34,6 @@ class BookmarkTypeSettingsTest extends TestCase
         return $this->json($response)['data']['attributes']['bookmarked'];
     }
 
-    /**
-     * @param array<string, mixed> $filter
-     * @return array<string>
-     */
     private function listed(string $type, array $filter): array
     {
         $response = $this->send(
@@ -78,10 +69,6 @@ class BookmarkTypeSettingsTest extends TestCase
         $this->assertNull($this->discussionBookmarkedAt(1));
     }
 
-    /**
-     * The refusal comes before anything is saved, so the rest of the request is not
-     * applied either.
-     */
     #[Test]
     public function a_refused_discussion_bookmark_saves_nothing_else_from_the_request(): void
     {
@@ -226,9 +213,6 @@ class BookmarkTypeSettingsTest extends TestCase
         $this->assertEquals(403, $this->patch('posts', 1, ['bookmarked' => true])->getStatusCode());
     }
 
-    /**
-     * Core's update endpoints require a signed-in actor before any field is checked.
-     */
     #[Test]
     public function a_guest_is_refused_with_401_while_the_type_is_off(): void
     {

@@ -12,8 +12,7 @@ export default [
   // admin frontends.
   //
   // Registered for both model types, mirroring the backend: `bookmarked` filters are added
-  // to the discussion searcher and the post searcher alike. Each type gets its own subclass
-  // only so the gambit is withdrawn when an admin turns that bookmark type off.
+  // to the discussion searcher and the post searcher alike.
   new Extend.Search() //
     .gambit('discussions', DiscussionBookmarkedGambit)
     .gambit('posts', PostBookmarkedGambit),

@@ -61,7 +61,6 @@ return [
 
                         return $discussion->state ? ! is_null($discussion->state->bookmarked_at) : false;
                     })
-                    // While the admin has this type turned off, a write is refused with a 403 and nothing else in the request is applied; stored bookmarks stay.
                     ->writable(fn () => $types->discussionsEnabled())
                     // The state row belongs to the actor rather than the discussion, so it is
                     // written after the discussion itself has been saved.
@@ -100,7 +99,6 @@ return [
                     ->get(fn (Post $post, Context $context) => $types->postsEnabled()
                         ? BookmarkStateBuffer::defer($post, $context)
                         : false)
-                    // While the admin has this type turned off, a write is refused with a 403 and nothing else in the request is applied; stored bookmarks stay.
                     ->writable(fn () => $types->postsEnabled())
                     // Written with `save()` rather than `set()` because the pivot row needs the
                     // post's ID, which does not exist until a newly created post is saved.

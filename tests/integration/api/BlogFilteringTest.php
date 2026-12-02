@@ -168,10 +168,6 @@ class BlogFilteringTest extends BaseTestCase
         $this->assertEquals([], $this->ids($response));
     }
 
-    /**
-     * With discussion bookmarks off the filter matches nothing, and re-admitting
-     * bookmarked articles would bring the stored bookmarks back.
-     */
     #[Test]
     public function bookmarked_articles_are_not_listed_while_discussion_bookmarks_are_off(): void
     {

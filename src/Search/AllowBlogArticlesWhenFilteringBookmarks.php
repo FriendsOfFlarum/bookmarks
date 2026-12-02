@@ -48,8 +48,7 @@ class AllowBlogArticlesWhenFilteringBookmarks
     {
         $actor = $state->getActor();
 
-        // With discussion bookmarks off the filter matches nothing, which the OR below
-        // would undo by re-admitting the stored bookmarks.
+        // Otherwise the OR below re-admits the bookmarks the disabled filter hides.
         if (! $actor->exists || ! $this->types->discussionsEnabled()) {
             return;
         }
