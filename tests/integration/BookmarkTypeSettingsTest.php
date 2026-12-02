@@ -13,6 +13,7 @@ namespace FoF\Bookmarks\Tests\integration;
 
 use Flarum\Settings\SettingsRepositoryInterface;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Http\Message\ResponseInterface;
 
 class BookmarkTypeSettingsTest extends TestCase
@@ -242,19 +243,11 @@ class BookmarkTypeSettingsTest extends TestCase
     }
 
     #[Test]
-    public function the_bookmarks_page_is_shown_while_only_discussion_bookmarks_are_on(): void
+    #[TestWith(['fof-bookmarks.postBookmarks'])]
+    #[TestWith(['fof-bookmarks.discussionBookmarks'])]
+    public function the_bookmarks_page_is_shown_while_one_type_is_on(string $disabled): void
     {
-        $this->setting('fof-bookmarks.postBookmarks', '0');
-
-        $response = $this->send($this->request('GET', '/bookmarks', ['authenticatedAs' => 2]));
-
-        $this->assertEquals(200, $response->getStatusCode());
-    }
-
-    #[Test]
-    public function the_bookmarks_page_is_shown_while_only_post_bookmarks_are_on(): void
-    {
-        $this->setting('fof-bookmarks.discussionBookmarks', '0');
+        $this->setting($disabled, '0');
 
         $response = $this->send($this->request('GET', '/bookmarks', ['authenticatedAs' => 2]));
 

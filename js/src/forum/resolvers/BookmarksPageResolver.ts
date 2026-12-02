@@ -1,8 +1,9 @@
-import type { IPageAttrs } from 'flarum/common/components/Page';
-import DefaultResolver from 'flarum/common/resolvers/DefaultResolver';
 import app from 'flarum/forum/app';
-import type BookmarksPage from '../pages/BookmarksPage';
+import DefaultResolver from 'flarum/common/resolvers/DefaultResolver';
 import { discussionBookmarksEnabled, postBookmarksEnabled } from '../../common/utils/bookmarkTypes';
+
+import type { IPageAttrs } from 'flarum/common/components/Page';
+import type BookmarksPage from '../pages/BookmarksPage';
 
 export default class BookmarksPageResolver extends DefaultResolver<IPageAttrs, BookmarksPage> {
   onmatch(args: {}, requestedPath: string, route: string) {

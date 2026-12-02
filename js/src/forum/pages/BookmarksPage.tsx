@@ -24,13 +24,8 @@ const TAB_ICONS: Record<BookmarksTab, string> = {
   posts: 'far fa-comment',
 };
 
-const TAB_ENABLED: Record<BookmarksTab, () => boolean> = {
-  discussions: discussionBookmarksEnabled,
-  posts: postBookmarksEnabled,
-};
-
 function enabledTabs(): BookmarksTab[] {
-  return TABS.filter((tab) => TAB_ENABLED[tab]());
+  return TABS.filter((tab) => (tab === 'discussions' ? discussionBookmarksEnabled() : postBookmarksEnabled()));
 }
 
 /**
