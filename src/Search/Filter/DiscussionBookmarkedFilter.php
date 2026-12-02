@@ -26,7 +26,7 @@ use Illuminate\Database\Query\Builder;
  */
 class DiscussionBookmarkedFilter implements FilterInterface
 {
-    public const KEY = 'bookmarked';
+    public const string KEY = 'bookmarked';
 
     public function __construct(
         protected BookmarkTypes $types

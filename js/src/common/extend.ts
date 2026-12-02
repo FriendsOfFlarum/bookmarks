@@ -10,9 +10,6 @@ export default [
   //
   // Registered in the common frontend because gambits are used by both the forum and
   // admin frontends.
-  //
-  // Registered for both model types, mirroring the backend: `bookmarked` filters are added
-  // to the discussion searcher and the post searcher alike.
   new Extend.Search() //
     .gambit('discussions', DiscussionBookmarkedGambit)
     .gambit('posts', PostBookmarkedGambit),
