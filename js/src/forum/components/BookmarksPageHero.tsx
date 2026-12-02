@@ -37,10 +37,13 @@ export default class BookmarksPageHero<CustomAttrs extends IBookmarksPageHeroAtt
   }
 
   subtitle(): Mithril.Children {
-    if (!postBookmarksEnabled()) return app.translator.trans('fof-bookmarks.forum.page.hero.subtitle_discussions');
-
-    if (!discussionBookmarksEnabled()) return app.translator.trans('fof-bookmarks.forum.page.hero.subtitle_posts');
-
-    return app.translator.trans('fof-bookmarks.forum.page.hero.subtitle');
+    switch (true) {
+      case !postBookmarksEnabled():
+        return app.translator.trans('fof-bookmarks.forum.page.hero.subtitle_discussions');
+      case !discussionBookmarksEnabled():
+        return app.translator.trans('fof-bookmarks.forum.page.hero.subtitle_posts');
+      default:
+        return app.translator.trans('fof-bookmarks.forum.page.hero.subtitle');
+    }
   }
 }
