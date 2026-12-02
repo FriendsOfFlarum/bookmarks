@@ -58,9 +58,6 @@ return [
 
                     return $discussion->state ? ! is_null($discussion->state->bookmarked_at) : false;
                 })
-                // Left writable for guests so that an unauthenticated write is rejected by
-                // `assertRegistered()` below with a 401, rather than being silently dropped
-                // as a non-writable field.
                 ->writable(fn () => resolve(BookmarkTypes::class)->discussionsEnabled())
                 // The state row belongs to the actor rather than the discussion, so it is
                 // written after the discussion itself has been saved.
@@ -95,9 +92,6 @@ return [
                 ->get(fn (Post $post, Context $context) => resolve(BookmarkTypes::class)->postsEnabled()
                     ? BookmarkStateBuffer::defer($post, $context)
                     : false)
-                // Left writable for guests so that an unauthenticated write is rejected by
-                // `assertRegistered()` below with a 401, rather than being silently dropped
-                // as a non-writable field.
                 ->writable(fn () => resolve(BookmarkTypes::class)->postsEnabled())
                 // Written with `save()` rather than `set()` because the pivot row needs the
                 // post's ID, which does not exist until a newly created post is saved.
