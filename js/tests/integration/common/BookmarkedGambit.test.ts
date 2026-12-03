@@ -27,10 +27,10 @@ describe.each(['discussions', 'posts'])('%s on a translated forum', (type) => {
 });
 
 describe.each([
-  ['discussions', 'fof-bookmarks.discussionBookmarks'],
-  ['posts', 'fof-bookmarks.postBookmarks'],
-])('with %s bookmarks turned off', (type, setting) => {
-  beforeEach(() => app.forum.pushAttributes({ [setting]: false }));
+  ['discussions', 'fof-bookmarks.discussionBookmarks', 'fof-bookmarks.postBookmarks'],
+  ['posts', 'fof-bookmarks.postBookmarks', 'fof-bookmarks.discussionBookmarks'],
+])('with %s bookmarks turned off', (type, offSetting, onSetting) => {
+  beforeEach(() => app.forum.pushAttributes({ [offSetting]: false, [onSetting]: true }));
 
   it('still turns is:bookmarked into the bookmarked filter', () => {
     expect(app.search.gambits.apply(type, { q: 'is:bookmarked' })).toStrictEqual({ q: '', bookmarked: true });

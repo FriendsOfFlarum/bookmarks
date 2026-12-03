@@ -2,11 +2,12 @@ import app from 'flarum/forum/app';
 import bootstrapForum from '@flarum/jest-config/src/bootstrap/forum';
 import { jest } from '@jest/globals';
 import DefaultResolver from 'flarum/common/resolvers/DefaultResolver';
+import extend from '../../../../src/forum/extend';
 import BookmarksPage from '../../../../src/forum/pages/BookmarksPage';
-import BookmarksPageResolver from '../../../../src/forum/resolvers/BookmarksPageResolver';
 
 beforeAll(() => {
   bootstrapForum();
+  app.bootExtensions({ 'fof-bookmarks': { extend } });
   app.boot();
   m.route.prefix = '';
   app.forum.pushAttributes({ basePath: '' });
@@ -29,7 +30,9 @@ afterEach(() => {
 });
 
 function match() {
-  return new BookmarksPageResolver(BookmarksPage, 'fof-bookmarks').onmatch({}, '/bookmarks', '/bookmarks');
+  const route = app.routes['fof-bookmarks'];
+
+  return new route.resolverClass!(route.component, 'fof-bookmarks').onmatch({}, '/bookmarks', '/bookmarks');
 }
 
 describe('BookmarksPageResolver', () => {
