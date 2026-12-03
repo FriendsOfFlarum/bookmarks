@@ -30,7 +30,7 @@ function enabledTabs(): BookmarksTab[] {
 
 /**
  * The bookmarks page, listing the actor's bookmarked discussions and posts under one
- * route with a tab for each.
+ * route, with a tab for each type when both are turned on.
  *
  * Discussions reuse core's `DiscussionList` via the `bookmarked` filter, so sorting and
  * pagination behave exactly as they do on the index. Posts use their own list state driven
