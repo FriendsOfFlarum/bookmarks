@@ -85,11 +85,6 @@ return [
     (new Extend\ApiResource(Resource\PostResource::class))
         ->fields(fn () => [
             Schema\Boolean::make('bookmarked')
-                // While post bookmarks are on, every post a response serializes, listed
-                // or included, has its bookmark looked up together with the others rather
-                // than one at a time: see BookmarkStateBuffer. That happens during
-                // serialization, after `save()` below, so the response to a bookmark toggle
-                // reports what was just written.
                 ->get(fn (Post $post, Context $context) => resolve(BookmarkTypes::class)->postsEnabled()
                     ? BookmarkStateBuffer::defer($post, $context)
                     : false)
