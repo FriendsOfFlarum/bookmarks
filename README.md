@@ -105,8 +105,8 @@ This is destructive and irreversible — take a database backup first.
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| Enable discussion bookmarks | On | When off, discussion bookmark controls (including the button on fof/blog articles), the badge, the `is:bookmarked` gambit for discussions and the discussions tab are hidden. |
-| Enable post bookmarks | On | When off, post bookmark controls, the label, the `is:bookmarked` gambit for posts and the posts tab are hidden. |
+| Enable discussion bookmarks | On | When off, discussion bookmark controls (including the button on fof/blog articles), the badge and the discussions tab are hidden, and `is:bookmarked` matches no discussions. |
+| Enable post bookmarks | On | When off, post bookmark controls, the label and the posts tab are hidden, and `is:bookmarked` matches no posts. |
 | Show the discussion bookmark control in the sidebar | On | When off, the control moves to the discussion dropdown menu. |
 | Post bookmark button position | Above post (header) | Also available below the post with the quick actions, or in the post menu. |
 | Label bookmarked posts | Off | Shows a label above bookmarked posts. Only applies when the button is not in the header. |
