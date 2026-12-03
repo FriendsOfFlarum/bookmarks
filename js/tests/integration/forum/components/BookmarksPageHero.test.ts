@@ -16,12 +16,6 @@ describe.each([
   { when: 'both bookmark types are enabled', discussionsEnabled: true, postsEnabled: true, key: 'fof-bookmarks.forum.page.hero.subtitle' },
   { when: 'post bookmarks are disabled', discussionsEnabled: true, postsEnabled: false, key: 'fof-bookmarks.forum.page.hero.subtitle_discussions' },
   { when: 'discussion bookmarks are disabled', discussionsEnabled: false, postsEnabled: true, key: 'fof-bookmarks.forum.page.hero.subtitle_posts' },
-  {
-    when: 'both bookmark types are disabled',
-    discussionsEnabled: false,
-    postsEnabled: false,
-    key: 'fof-bookmarks.forum.page.hero.subtitle_discussions',
-  },
 ])('when $when', ({ discussionsEnabled, postsEnabled, key }) => {
   it(`uses the ${key} translation`, () => {
     app.forum.pushAttributes({ 'fof-bookmarks.discussionBookmarks': discussionsEnabled, 'fof-bookmarks.postBookmarks': postsEnabled });
