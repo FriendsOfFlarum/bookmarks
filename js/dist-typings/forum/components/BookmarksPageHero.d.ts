@@ -7,4 +7,5 @@ export default class BookmarksPageHero<CustomAttrs extends IBookmarksPageHeroAtt
     className(): string;
     bodyItems(): ItemList<Mithril.Children>;
     contentItems(): ItemList<Mithril.Children>;
+    subtitle(): Mithril.Children;
 }

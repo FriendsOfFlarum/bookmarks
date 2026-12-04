@@ -2,9 +2,6 @@ import Page, { type IPageAttrs } from 'flarum/common/components/Page';
 import type Mithril from 'mithril';
 export type BookmarksTab = 'discussions' | 'posts';
 /**
- * The bookmarks page, listing the actor's bookmarked discussions and posts under one
- * route with a tab for each.
- *
  * Discussions reuse core's `DiscussionList` via the `bookmarked` filter, so sorting and
  * pagination behave exactly as they do on the index. Posts use their own list state driven
  * by the same filter on the post searcher.
