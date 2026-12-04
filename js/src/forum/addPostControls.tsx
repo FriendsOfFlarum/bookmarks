@@ -5,6 +5,7 @@ import app from 'flarum/forum/app';
 import CommentPost from 'flarum/forum/components/CommentPost';
 import PostControls from 'flarum/forum/utils/PostControls';
 import BookmarkButton from './components/BookmarkButton';
+import { postBookmarksEnabled } from '../common/utils/bookmarkTypes';
 
 type ButtonPosition = 'header' | 'actions' | 'menu';
 
@@ -19,6 +20,8 @@ function buttonPosition(): ButtonPosition {
 
 export default function addPostControls(): void {
   extend(CommentPost.prototype, 'headerItems', function (items) {
+    if (!postBookmarksEnabled()) return;
+
     const post = this.attrs.post as Post;
 
     if (buttonPosition() === 'header') {
@@ -42,13 +45,13 @@ export default function addPostControls(): void {
   });
 
   extend(CommentPost.prototype, 'actionItems', function (items) {
-    if (!app.session.user || buttonPosition() !== 'actions') return;
+    if (!app.session.user || !postBookmarksEnabled() || buttonPosition() !== 'actions') return;
 
     items.add('bookmark', <BookmarkButton subject={this.attrs.post as Post} labels="postButton" className="Button Button--link" alert />, 80);
   });
 
   extend(PostControls, 'userControls', function (items, post: Post) {
-    if (!app.session.user || buttonPosition() !== 'menu') return;
+    if (!app.session.user || !postBookmarksEnabled() || buttonPosition() !== 'menu') return;
 
     // No `className`: dropdown items are styled by the menu, and core's own PostControls
     // entries (Edit, Flag, Delete) pass none either. Adding `Button` here indents the row.

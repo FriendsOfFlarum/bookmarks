@@ -168,6 +168,17 @@ class BlogFilteringTest extends BaseTestCase
         $this->assertEquals([], $this->ids($response));
     }
 
+    #[Test]
+    public function bookmarked_articles_are_not_listed_while_discussion_bookmarks_are_off(): void
+    {
+        $this->setting('fof-bookmarks.discussionBookmarks', '0');
+
+        $this->bookmark(1, 2);
+        $this->bookmark(2, 2);
+
+        $this->assertEquals([], $this->ids($this->listBookmarked()));
+    }
+
     /**
      * Re-admitting bookmarked articles adds a fresh OR branch to a query whose visibility
      * scope was applied before the mutator ran, so that branch has to re-assert visibility

@@ -2,6 +2,7 @@ import { extend } from 'flarum/common/extend';
 import type Discussion from 'flarum/common/models/Discussion';
 import app from 'flarum/forum/app';
 import BookmarkButton from './components/BookmarkButton';
+import { discussionBookmarksEnabled } from '../common/utils/bookmarkTypes';
 
 /**
  * fof/blog's article page does not reuse Flarum's discussion sidebar, so the bookmark
@@ -14,7 +15,7 @@ import BookmarkButton from './components/BookmarkButton';
  */
 export default function addBlogControls(): void {
   extend('ext:fof/blog/forum/pages/BlogItem', 'contentItems', function (this: any, items: any) {
-    if (!app.session.user) return;
+    if (!app.session.user || !discussionBookmarksEnabled()) return;
 
     // `article` is protected on BlogItem, but this runs as an extension of the class.
     const article = this.article as Discussion | null;

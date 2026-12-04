@@ -7,6 +7,18 @@ export default [
 
   new Extend.Admin()
     .setting(() => ({
+      setting: 'fof-bookmarks.discussionBookmarks',
+      label: app.translator.trans('fof-bookmarks.admin.settings.discussion_bookmarks'),
+      help: app.translator.trans('fof-bookmarks.admin.settings.discussion_bookmarks_help'),
+      type: 'boolean',
+    }))
+    .setting(() => ({
+      setting: 'fof-bookmarks.postBookmarks',
+      label: app.translator.trans('fof-bookmarks.admin.settings.post_bookmarks'),
+      help: app.translator.trans('fof-bookmarks.admin.settings.post_bookmarks_help'),
+      type: 'boolean',
+    }))
+    .setting(() => ({
       setting: 'fof-bookmarks.independentButton',
       label: app.translator.trans('fof-bookmarks.admin.settings.independent_button'),
       help: app.translator.trans('fof-bookmarks.admin.settings.independent_button_help'),
@@ -15,6 +27,7 @@ export default [
     .setting(() => ({
       setting: 'fof-bookmarks.postButtonPosition',
       label: app.translator.trans('fof-bookmarks.admin.settings.post_button_position'),
+      help: app.translator.trans('fof-bookmarks.admin.settings.post_button_position_help'),
       type: 'select',
       options: {
         header: app.translator.trans('fof-bookmarks.admin.settings.post_button_position_header'),

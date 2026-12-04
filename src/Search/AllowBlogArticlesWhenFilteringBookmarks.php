@@ -14,6 +14,7 @@ namespace FoF\Bookmarks\Search;
 use Flarum\Discussion\Discussion;
 use Flarum\Search\Database\DatabaseSearchState;
 use Flarum\Search\SearchCriteria;
+use FoF\Bookmarks\BookmarkTypes;
 use FoF\Bookmarks\Search\Filter\DiscussionBookmarkedFilter;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -38,11 +39,17 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class AllowBlogArticlesWhenFilteringBookmarks
 {
+    public function __construct(
+        protected BookmarkTypes $types
+    ) {
+    }
+
     public function __invoke(DatabaseSearchState $state, SearchCriteria $criteria): void
     {
         $actor = $state->getActor();
 
-        if (! $actor->exists) {
+        // Otherwise the OR below re-admits the bookmarks the disabled filter hides.
+        if (! $actor->exists || ! $this->types->discussionsEnabled()) {
             return;
         }
 
@@ -76,8 +83,6 @@ class AllowBlogArticlesWhenFilteringBookmarks
      */
     private function filteringOnBookmarks(SearchCriteria $criteria): bool
     {
-        $key = (new DiscussionBookmarkedFilter())->getFilterKey();
-
-        return array_key_exists($key, $criteria->filters);
+        return array_key_exists(DiscussionBookmarkedFilter::KEY, $criteria->filters);
     }
 }

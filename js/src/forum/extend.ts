@@ -2,6 +2,7 @@ import commonExtend from '../common/extend';
 import Extend from 'flarum/common/extenders';
 import Discussion from 'flarum/common/models/Discussion';
 import Post from 'flarum/common/models/Post';
+import BookmarksPageResolver from './resolvers/BookmarksPageResolver';
 
 export default [
   ...commonExtend,
@@ -12,7 +13,7 @@ export default [
   //
   // The chunks this produces are served via `->jsDirectory()` in `extend.php`.
   new Extend.Routes() //
-    .add('fof-bookmarks', '/bookmarks', () => import('./pages/BookmarksPage')),
+    .add('fof-bookmarks', '/bookmarks', () => import('./pages/BookmarksPage'), BookmarksPageResolver),
 
   new Extend.Model(Discussion) //
     .attribute<boolean>('bookmarked'),

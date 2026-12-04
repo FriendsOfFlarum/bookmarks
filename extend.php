@@ -33,7 +33,7 @@ return [
         // makes those chunks resolvable at runtime.
         ->jsDirectory(__DIR__.'/js/dist/forum')
         ->css(__DIR__.'/less/forum.less')
-        ->route('/bookmarks', 'fof-bookmarks'),
+        ->route('/bookmarks', 'fof-bookmarks', Content\BookmarksPage::class),
 
     (new Extend\Frontend('admin'))
         ->js(__DIR__.'/js/dist/admin.js')
@@ -52,12 +52,13 @@ return [
         ->fields(fn () => [
             Schema\Boolean::make('bookmarked')
                 ->get(function (Discussion $discussion): bool {
+                    if (! resolve(BookmarkTypes::class)->discussionsEnabled()) {
+                        return false;
+                    }
+
                     return $discussion->state ? ! is_null($discussion->state->bookmarked_at) : false;
                 })
-                // Left writable for guests so that an unauthenticated write is rejected by
-                // `assertRegistered()` below with a 401, rather than being silently dropped
-                // as a non-writable field.
-                ->writable()
+                ->writable(fn () => resolve(BookmarkTypes::class)->discussionsEnabled())
                 // The state row belongs to the actor rather than the discussion, so it is
                 // written after the discussion itself has been saved.
                 ->save(function (Discussion $discussion, bool $value, Context $context): void {
@@ -84,15 +85,10 @@ return [
     (new Extend\ApiResource(Resource\PostResource::class))
         ->fields(fn () => [
             Schema\Boolean::make('bookmarked')
-                // Every post a response serializes, listed or included, has its bookmark
-                // looked up together with the others rather than one at a time: see
-                // BookmarkStateBuffer. That happens during serialization, after `save()`
-                // below, so the response to a bookmark toggle reports what was just written.
-                ->get(fn (Post $post, Context $context) => BookmarkStateBuffer::defer($post, $context))
-                // Left writable for guests so that an unauthenticated write is rejected by
-                // `assertRegistered()` below with a 401, rather than being silently dropped
-                // as a non-writable field.
-                ->writable()
+                ->get(fn (Post $post, Context $context) => resolve(BookmarkTypes::class)->postsEnabled()
+                    ? BookmarkStateBuffer::defer($post, $context)
+                    : false)
+                ->writable(fn () => resolve(BookmarkTypes::class)->postsEnabled())
                 // Written with `save()` rather than `set()` because the pivot row needs the
                 // post's ID, which does not exist until a newly created post is saved.
                 ->save(function (Post $post, bool $value, Context $context): void {
@@ -113,9 +109,13 @@ return [
     // Defaults are registered so every setting has a usable value in the forum payload
     // before an admin has ever opened the extension page.
     (new Extend\Settings())
+        ->default('fof-bookmarks.discussionBookmarks', '1')
+        ->default('fof-bookmarks.postBookmarks', '1')
         ->default('fof-bookmarks.independentButton', '1')
         ->default('fof-bookmarks.postButtonPosition', 'header')
         ->default('fof-bookmarks.postHeaderBadge', '0')
+        ->serializeToForum('fof-bookmarks.discussionBookmarks', 'fof-bookmarks.discussionBookmarks', 'boolval')
+        ->serializeToForum('fof-bookmarks.postBookmarks', 'fof-bookmarks.postBookmarks', 'boolval')
         ->serializeToForum('fof-bookmarks.independentButton', 'fof-bookmarks.independentButton', 'boolval')
         ->serializeToForum('fof-bookmarks.postButtonPosition', 'fof-bookmarks.postButtonPosition')
         ->serializeToForum('fof-bookmarks.postHeaderBadge', 'fof-bookmarks.postHeaderBadge', 'boolval'),

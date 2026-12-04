@@ -77,7 +77,7 @@ Both storage locations are kept exactly as they were — `discussion_user.bookma
 
 Two things do not carry over:
 
-- **Settings.** The old extensions used their own setting keys, so reconfigure the three settings below after enabling.
+- **Settings.** The old extensions used their own setting keys, so reconfigure the settings below after enabling.
 - **URLs.** The old `/bookmarked-discussions` and `/bookmarked-posts` pages are replaced by `/bookmarks`. No redirects are provided.
 
 If you have custom CSS targeting the old extensions, note that class names have changed.
@@ -105,9 +105,13 @@ This is destructive and irreversible — take a database backup first.
 
 | Setting | Default | Description |
 | --- | --- | --- |
+| Enable discussion bookmarks | On | When off, discussion bookmark controls (including the button on fof/blog articles), the badge and the discussions tab are hidden, and `is:bookmarked` matches no discussions. |
+| Enable post bookmarks | On | When off, post bookmark controls, the label and the posts tab are hidden, and `is:bookmarked` matches no posts. |
 | Show the discussion bookmark control in the sidebar | On | When off, the control moves to the discussion dropdown menu. |
 | Post bookmark button position | Above post (header) | Also available below the post with the quick actions, or in the post menu. |
 | Label bookmarked posts | Off | Shows a label above bookmarked posts. Only applies when the button is not in the header. |
+
+Turning a bookmark type off only hides it: existing bookmarks are kept and come back when it is turned on again. With one type off, the bookmarks page shows only the other type's list, without tabs; with both off, the page and its sidebar link are gone. While a type is off, the API refuses changes to that type's bookmarks with a 403, including removing one.
 
 ---
 

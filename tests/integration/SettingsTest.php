@@ -44,6 +44,15 @@ class SettingsTest extends BaseTestCase
     }
 
     #[Test]
+    public function both_bookmark_types_default_to_enabled(): void
+    {
+        $attributes = $this->forumAttributes();
+
+        $this->assertTrue($attributes['fof-bookmarks.discussionBookmarks']);
+        $this->assertTrue($attributes['fof-bookmarks.postBookmarks']);
+    }
+
+    #[Test]
     public function discussion_button_defaults_to_the_sidebar(): void
     {
         $attributes = $this->forumAttributes();
@@ -77,12 +86,16 @@ class SettingsTest extends BaseTestCase
     #[Test]
     public function settings_are_overridable(): void
     {
+        $this->setting('fof-bookmarks.discussionBookmarks', '0');
+        $this->setting('fof-bookmarks.postBookmarks', '0');
         $this->setting('fof-bookmarks.independentButton', '0');
         $this->setting('fof-bookmarks.postButtonPosition', 'menu');
         $this->setting('fof-bookmarks.postHeaderBadge', '1');
 
         $attributes = $this->forumAttributes();
 
+        $this->assertFalse($attributes['fof-bookmarks.discussionBookmarks']);
+        $this->assertFalse($attributes['fof-bookmarks.postBookmarks']);
         $this->assertFalse($attributes['fof-bookmarks.independentButton']);
         $this->assertSame('menu', $attributes['fof-bookmarks.postButtonPosition']);
         $this->assertTrue($attributes['fof-bookmarks.postHeaderBadge']);
