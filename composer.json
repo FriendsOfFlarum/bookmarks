@@ -88,7 +88,7 @@
             }
         }
     },
-    "minimum-stability": "beta",
+    "minimum-stability": "dev",
     "prefer-stable": true,
     "require-dev": {
         "flarum/phpstan": "^2.1.0",
