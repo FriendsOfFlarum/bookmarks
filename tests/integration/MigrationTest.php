@@ -91,6 +91,55 @@ class MigrationTest extends BaseTestCase
         $this->assertTrue($indexed, 'bookmarked_at should be indexed');
     }
 
+    /**
+     * clarkwinkelmann/flarum-ext-bookmarks (v1) left the column behind without an index.
+     */
+    #[Test]
+    public function migrating_over_an_unindexed_bookmarked_at_adds_the_index(): void
+    {
+        $schema = $this->database()->getSchemaBuilder();
+
+        try {
+            foreach ($schema->getIndexes('discussion_user') as $index) {
+                if ($index['columns'] === ['bookmarked_at']) {
+                    $schema->table('discussion_user', fn ($table) => $table->dropIndex($index['name']));
+                }
+            }
+
+            $this->assertFalse($schema->hasIndex('discussion_user', ['bookmarked_at']));
+
+            $this->runDiscussionUserMigration();
+
+            $this->assertTrue($schema->hasIndex('discussion_user', ['bookmarked_at']));
+        } finally {
+            // On MySQL the dropIndex commits the test transaction, so restore the shared schema by hand.
+            if (! $schema->hasIndex('discussion_user', ['bookmarked_at'])) {
+                $schema->table('discussion_user', fn ($table) => $table->index('bookmarked_at'));
+            }
+        }
+    }
+
+    /**
+     * clarkwinkelmann/flarum-ext-discussion-bookmarks left the column behind with its index.
+     */
+    #[Test]
+    public function migrating_over_an_indexed_bookmarked_at_adds_nothing(): void
+    {
+        $schema = $this->database()->getSchemaBuilder();
+        $before = $schema->getIndexes('discussion_user');
+
+        $this->runDiscussionUserMigration();
+
+        $this->assertEqualsCanonicalizing($before, $schema->getIndexes('discussion_user'));
+    }
+
+    private function runDiscussionUserMigration(): void
+    {
+        $migration = require __DIR__.'/../../migrations/2026_08_03_000001_alter_discussion_user_add_bookmarked_at.php';
+
+        $migration['up']($this->database()->getSchemaBuilder());
+    }
+
     #[Test]
     public function post_user_bookmark_table_has_the_expected_shape(): void
     {
@@ -125,6 +174,56 @@ class MigrationTest extends BaseTestCase
             $default,
             "created_at should default to the current timestamp, got '$default'"
         );
+    }
+
+    /**
+     * clarkwinkelmann/flarum-ext-post-bookmarks created the table with `timestamps()`: two
+     * nullable columns with no default. Before 2.2.2 the `mariadb` driver skipped the
+     * migration that adds the default, so bookmarks made since then have no `created_at`.
+     */
+    #[Test]
+    public function a_legacy_post_user_bookmark_table_on_mariadb_gets_its_created_at_default(): void
+    {
+        $schema = $this->database()->getSchemaBuilder();
+
+        if ($schema->getConnection()->getDriverName() !== 'mariadb') {
+            $this->markTestSkipped('Only forums on the mariadb driver missed the earlier migration.');
+        }
+
+        try {
+            $schema->drop('post_user_bookmark');
+            $schema->create('post_user_bookmark', function ($table) {
+                $table->unsignedInteger('post_id');
+                $table->unsignedInteger('user_id');
+                $table->timestamps();
+                $table->primary(['post_id', 'user_id']);
+            });
+
+            $this->database()->table('post_user_bookmark')->insert([
+                ['post_id' => 1, 'user_id' => 1, 'created_at' => '2021-05-01 10:00:00', 'updated_at' => '2021-05-01 10:00:00'],
+                ['post_id' => 2, 'user_id' => 1, 'created_at' => null, 'updated_at' => null],
+            ]);
+
+            $migration = require __DIR__.'/../../migrations/2026_12_21_000000_default_post_user_bookmark_created_at_on_mariadb.php';
+            $migration['up']($schema);
+
+            $createdAt = $this->column('post_user_bookmark', 'created_at');
+            $this->assertFalse($createdAt['nullable']);
+            $this->assertMatchesRegularExpression('/current_timestamp/i', (string) $createdAt['default']);
+
+            $rows = $this->database()->table('post_user_bookmark')->pluck('created_at', 'post_id');
+            $this->assertEquals('2021-05-01 10:00:00', $rows[1]);
+            $this->assertNotNull($rows[2]);
+
+            $this->database()->table('post_user_bookmark')->insert(['post_id' => 3, 'user_id' => 1]);
+            $this->assertNotNull(
+                $this->database()->table('post_user_bookmark')->where('post_id', 3)->value('created_at')
+            );
+        } finally {
+            // Dropping a table commits the test transaction on MariaDB, so restore the shared schema by hand.
+            $schema->dropIfExists('post_user_bookmark');
+            (require __DIR__.'/../../migrations/2026_08_03_000000_create_post_user_bookmark_table.php')['up']($schema);
+        }
     }
 
     /**
