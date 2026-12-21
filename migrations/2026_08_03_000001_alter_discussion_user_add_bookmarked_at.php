@@ -35,12 +35,8 @@ return [
 
         // The column already holds bookmarks from a previous extension. Leave the data
         // alone and only add the index if that extension did not create one.
-        $indexes = $schema->getConnection()
-            ->getDoctrineSchemaManager()
-            ->listTableIndexes($schema->getConnection()->getTablePrefix().'discussion_user');
-
-        foreach ($indexes as $index) {
-            if (in_array('bookmarked_at', $index->getColumns(), true)) {
+        foreach ($schema->getIndexes('discussion_user') as $index) {
+            if (in_array('bookmarked_at', $index['columns'], true)) {
                 return;
             }
         }
