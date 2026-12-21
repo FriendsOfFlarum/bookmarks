@@ -35,7 +35,7 @@ When [fof/blog](https://github.com/FriendsOfFlarum/blog) is installed, article p
 
 ## Requirements
 
-- Flarum 2.0 or higher
+- Flarum 2.1 or higher
 
 ## Installation
 
