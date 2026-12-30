@@ -6,6 +6,8 @@ import type { IPageAttrs } from 'flarum/common/components/Page';
 import type BookmarksPage from '../pages/BookmarksPage';
 
 export default class BookmarksPageResolver extends DefaultResolver<IPageAttrs, BookmarksPage> {
+  protected forcedKey?: unknown;
+
   onmatch(args: {}, requestedPath: string, route: string) {
     if (!app.session.user || (!discussionBookmarksEnabled() && !postBookmarksEnabled())) {
       m.route.set(app.route('index'), null, { replace: true });
@@ -18,12 +20,14 @@ export default class BookmarksPageResolver extends DefaultResolver<IPageAttrs, B
   }
 
   /**
-   * Leaves `tab` out, so that a change of only the tab updates the page instead of rebuilding
-   * it. The default tabs are forced links, whose `key` param still rebuilds it.
+   * Switching tabs (`?tab=`) keeps the page. The default tabs and the sidebar are forced links,
+   * whose `key` param rebuilds it. Other links don't carry one, so the last one stays in use.
    */
   makeKey(): string {
-    const { tab, ...params } = m.route.param() as Record<string, unknown>;
+    const { tab, key = this.forcedKey, ...params } = m.route.param() as Record<string, unknown>;
 
-    return this.routeName + JSON.stringify(params);
+    this.forcedKey = key;
+
+    return this.routeName + JSON.stringify({ ...params, key });
   }
 }

@@ -1,5 +1,7 @@
 import LinkButton from 'flarum/common/components/LinkButton';
 import Page, { type IPageAttrs } from 'flarum/common/components/Page';
+import type Discussion from 'flarum/common/models/Discussion';
+import Post from 'flarum/common/models/Post';
 import listItems from 'flarum/common/helpers/listItems';
 import ItemList from 'flarum/common/utils/ItemList';
 import classList from 'flarum/common/utils/classList';
@@ -76,14 +78,18 @@ export default class BookmarksPage extends Page {
   }
 
   /**
-   * The tab switcher. Only rendered when more than one tab is enabled.
+   * Holds the tab switcher. Only rendered when more than one tab is enabled.
    */
   toolbar(): Mithril.Children {
-    return (
-      <div className="IndexPage-toolbar">
-        <ul className="IndexPage-toolbar-view">{listItems(this.tabItems().toArray())}</ul>
-      </div>
-    );
+    return <div className="IndexPage-toolbar">{this.toolbarItems().toArray()}</div>;
+  }
+
+  toolbarItems(): ItemList<Mithril.Children> {
+    const items = new ItemList<Mithril.Children>();
+
+    items.add('tabs', <ul className="IndexPage-toolbar-view">{listItems(this.tabItems().toArray())}</ul>, 100);
+
+    return items;
   }
 
   /**
@@ -124,12 +130,14 @@ export default class BookmarksPage extends Page {
   selectTab(tab: BookmarksTab): void {
     if (!this.enabledTabs().includes(tab)) return;
 
-    // The history state holds the key of a forced link. Without it the page would be rebuilt.
-    m.route.set(this.tabHref(tab), null, { replace: true, state: window.history.state });
+    m.route.set(this.tabHref(tab), null, { replace: true });
   }
 
   tabHref(tab: BookmarksTab): string {
-    return app.route('fof-bookmarks', tab === 'discussions' ? {} : { tab });
+    // `key` comes from the history state, not the URL.
+    const { key, tab: current, ...params } = m.route.param() as Record<string, unknown>;
+
+    return app.route('fof-bookmarks', tab === 'discussions' ? params : { ...params, tab });
   }
 
   /**
@@ -157,17 +165,24 @@ export default class BookmarksPage extends Page {
   /**
    * Each list is only fetched when its tab is first opened, so opening the page does not
    * pay for results the user may never look at. It is fetched again when the tab is reopened
-   * after a bookmark in it was removed.
+   * after a bookmark in it was removed or its content was deleted.
    */
   protected loadCurrentTab(): void {
     const state = this.tab === 'discussions' ? this.discussions : this.posts;
 
     const pages = state.getPages();
-    const outdated = pages.some(({ items }) => items.some((item) => item.attribute('bookmarked') === false));
+    const outdated = pages.some(({ items }) => items.some((item) => this.isOutdated(item)));
 
     // A loaded list keeps its page even when it is empty.
     if (state.isInitialLoading() || (pages.length && !outdated)) return;
 
     state.refresh().then(() => m.redraw());
+  }
+
+  protected isOutdated(item: Discussion | Post): boolean {
+    if (item.attribute('bookmarked') === false || !app.store.getById(item.data.type!, item.id()!)) return true;
+
+    // Deleting a discussion leaves its posts in the store.
+    return item instanceof Post && !item.discussion();
   }
 }
