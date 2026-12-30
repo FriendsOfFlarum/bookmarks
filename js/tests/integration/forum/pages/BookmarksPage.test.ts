@@ -165,10 +165,12 @@ describe('switching tabs through the router', () => {
 
   it('only a forced link rebuilds the page', async () => {
     const hideDrawer = jest.spyOn(app.drawer, 'hide');
+    const closeModal = jest.spyOn(app.modal, 'close');
 
     m.route.set('/bookmarks?tab=posts');
     await showsTab('/bookmarks?tab=posts');
     expect(hideDrawer).toHaveBeenCalledTimes(1);
+    expect(closeModal).toHaveBeenCalledTimes(1);
 
     m.route.set('/bookmarks');
     await showsTab('/bookmarks');

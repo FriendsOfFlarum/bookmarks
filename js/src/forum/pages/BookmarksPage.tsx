@@ -60,6 +60,7 @@ export default class BookmarksPage extends Page {
     if (this.requestedTab() !== this.tab) {
       // `Page.oninit()` does this when the page is rebuilt.
       app.drawer.hide();
+      app.modal.close();
       this.openRequestedTab();
     }
   }
