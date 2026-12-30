@@ -57,7 +57,11 @@ export default class BookmarksPage extends Page {
     super.onbeforeupdate(vnode);
 
     // `BookmarksPageResolver` keeps the page when only the tab in the URL changes.
-    if (this.requestedTab() !== this.tab) this.openRequestedTab();
+    if (this.requestedTab() !== this.tab) {
+      // `Page.oninit()` does this when the page is rebuilt.
+      app.drawer.hide();
+      this.openRequestedTab();
+    }
   }
 
   view(): Mithril.Children {
@@ -84,6 +88,9 @@ export default class BookmarksPage extends Page {
     return <div className="IndexPage-toolbar">{this.toolbarItems().toArray()}</div>;
   }
 
+  /**
+   * Like `toolbar()`, only rendered when more than one tab is enabled.
+   */
   toolbarItems(): ItemList<Mithril.Children> {
     const items = new ItemList<Mithril.Children>();
 
@@ -125,7 +132,8 @@ export default class BookmarksPage extends Page {
 
   /**
    * Switches tabs in place: the page is not rebuilt, so lists that are already loaded are
-   * kept, and the URL is replaced rather than added to the browser history.
+   * kept, and the URL is replaced rather than added to the browser history. A kept list does
+   * not notice what was removed in another session.
    */
   selectTab(tab: BookmarksTab): void {
     if (!this.enabledTabs().includes(tab)) return;

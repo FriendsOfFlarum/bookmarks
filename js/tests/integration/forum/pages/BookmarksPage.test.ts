@@ -164,8 +164,12 @@ describe('switching tabs through the router', () => {
   });
 
   it('only a forced link rebuilds the page', async () => {
+    const hideDrawer = jest.spyOn(app.drawer, 'hide');
+
     m.route.set('/bookmarks?tab=posts');
     await showsTab('/bookmarks?tab=posts');
+    expect(hideDrawer).toHaveBeenCalledTimes(1);
+
     m.route.set('/bookmarks');
     await showsTab('/bookmarks');
 
@@ -227,49 +231,45 @@ describe('switching tabs through the router', () => {
     ['discussions', 'a discussion was deleted', (discussion: Discussion) => app.store.remove(discussion)],
     ['posts', 'a post was deleted', (_discussion: Discussion, post: Post) => app.store.remove(post)],
     ['posts', 'the discussion of a post was deleted', (discussion: Discussion) => app.store.remove(discussion)],
-  ] as const)(
-    'loads the %s again after %s',
-    async (tab, _what, change) => {
-      // The jest setup lacks the date plugin that both need.
-      jest.spyOn(DiscussionListItem.prototype, 'view').mockImplementation(() => m('.DiscussionListItem'));
-      jest.spyOn(CommentPost.prototype, 'view').mockImplementation(() => m('.CommentPost'));
-      const discussion = app.store.pushObject<Discussion>({
-        type: 'discussions',
-        id: '1',
-        attributes: { title: 'Saved', slug: '1-saved', bookmarked: true },
-      })!;
-      const post = app.store.pushObject<Post>({
-        type: 'posts',
-        id: '1',
-        attributes: { number: 1, contentType: 'comment', contentHtml: '<p>Saved</p>', createdAt: '2026-01-01T00:00:00Z', bookmarked: true },
-        relationships: { discussion: { data: { type: 'discussions', id: '1' } } },
-      })!;
-      const lists: Record<string, unknown[]> = { discussions: [discussion], posts: [post] };
-      const items = { discussions: '.DiscussionListItem', posts: '.PostListItem' };
-      const other = tab === 'posts' ? 'discussions' : 'posts';
-      const open = async (name: typeof tab) => {
-        page.selectTab(name);
-        await showsTab(page.tabHref(name));
-      };
-      jest.mocked(app.store.find).mockImplementation((async (type: string) => Object.assign([...lists[type]], { payload: { data: [] } })) as never);
+  ] as const)('loads the %s again after %s', async (tab, _what, change) => {
+    // The jest setup lacks the date plugin that both need.
+    jest.spyOn(DiscussionListItem.prototype, 'view').mockImplementation(() => m('.DiscussionListItem'));
+    jest.spyOn(CommentPost.prototype, 'view').mockImplementation(() => m('.CommentPost'));
+    const discussion = app.store.pushObject<Discussion>({
+      type: 'discussions',
+      id: '1',
+      attributes: { title: 'Saved', slug: '1-saved', bookmarked: true },
+    })!;
+    const post = app.store.pushObject<Post>({
+      type: 'posts',
+      id: '1',
+      attributes: { number: 1, contentType: 'comment', contentHtml: '<p>Saved</p>', createdAt: '2026-01-01T00:00:00Z', bookmarked: true },
+      relationships: { discussion: { data: { type: 'discussions', id: '1' } } },
+    })!;
+    const lists: Record<string, unknown[]> = { discussions: [discussion], posts: [post] };
+    const items = { discussions: '.DiscussionListItem', posts: '.PostListItem' };
+    const other = tab === 'posts' ? 'discussions' : 'posts';
+    const open = async (name: typeof tab) => {
+      page.selectTab(name);
+      await showsTab(page.tabHref(name));
+    };
+    jest.mocked(app.store.find).mockImplementation((async (type: string) => Object.assign([...lists[type]], { payload: { data: [] } })) as never);
 
-      await openPage();
-      for (const name of [tab, other] as const) {
-        await open(name);
-        await waitFor(() => expect(root.querySelector(items[name])).not.toBeNull());
-      }
-      await open(tab);
-      await open(other);
-      expect(requestedTypes()).toEqual(['discussions', 'posts']);
+    await openPage();
+    for (const name of [tab, other] as const) {
+      await open(name);
+      await waitFor(() => expect(root.querySelector(items[name])).not.toBeNull());
+    }
+    await open(tab);
+    await open(other);
+    expect(requestedTypes()).toEqual(['discussions', 'posts']);
 
-      change(discussion, post);
-      lists[tab] = [];
-      await open(tab);
+    change(discussion, post);
+    lists[tab] = [];
+    await open(tab);
 
-      expect(requestedTypes()).toEqual(['discussions', 'posts', tab]);
-      await waitFor(() => expect(root.querySelector('.Placeholder')).not.toBeNull());
-      expect(root.querySelector(items[tab])).toBeNull();
-    },
-    30_000
-  );
+    expect(requestedTypes()).toEqual(['discussions', 'posts', tab]);
+    await waitFor(() => expect(root.querySelector('.Placeholder')).not.toBeNull());
+    expect(root.querySelector(items[tab])).toBeNull();
+  });
 });
