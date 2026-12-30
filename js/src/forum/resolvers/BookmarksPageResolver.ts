@@ -16,4 +16,14 @@ export default class BookmarksPageResolver extends DefaultResolver<IPageAttrs, B
 
     return super.onmatch(args, requestedPath, route);
   }
+
+  /**
+   * Leaves `tab` out, so that a change of only the tab updates the page instead of rebuilding
+   * it. The default tabs are forced links, whose `key` param still rebuilds it.
+   */
+  makeKey(): string {
+    const { tab, ...params } = m.route.param() as Record<string, unknown>;
+
+    return this.routeName + JSON.stringify(params);
+  }
 }

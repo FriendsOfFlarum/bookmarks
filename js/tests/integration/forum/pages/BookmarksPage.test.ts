@@ -1,7 +1,8 @@
 import app from 'flarum/forum/app';
 import bootstrapForum from '@flarum/jest-config/src/bootstrap/forum';
 import { jest } from '@jest/globals';
-import type Mithril from 'mithril';
+import Discussion from 'flarum/common/models/Discussion';
+import mapRoutes from 'flarum/common/utils/mapRoutes';
 import mq from 'mithril-query';
 import extend from '../../../../src/forum/extend';
 import BookmarksPage from '../../../../src/forum/pages/BookmarksPage';
@@ -22,15 +23,11 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-function render(
-  tab: string | undefined,
-  { discussions, posts }: { discussions: boolean; posts: boolean },
-  oninit?: (vnode: Mithril.Vnode<{}, BookmarksPage>) => void
-) {
+function render(tab: string | undefined, { discussions, posts }: { discussions: boolean; posts: boolean }) {
   jest.spyOn(m.route, 'param').mockImplementation(((key?: string) => (key === 'tab' ? tab : undefined)) as typeof m.route.param);
   app.forum.pushAttributes({ 'fof-bookmarks.discussionBookmarks': discussions, 'fof-bookmarks.postBookmarks': posts });
 
-  return mq(BookmarksPage, { oninit });
+  return mq(BookmarksPage);
 }
 
 describe('BookmarksPage', () => {
@@ -69,56 +66,143 @@ describe('BookmarksPage', () => {
     expect(render(undefined, { discussions: true, posts: true })).toHaveElement('.CustomTabs');
     expect(render(undefined, { discussions: true, posts: false })).not.toHaveElement('.CustomTabs');
   });
+
+  it.each([
+    ['both tabs', { discussions: true, posts: true }, ['discussions', 'posts']],
+    ['only the discussions', { discussions: true, posts: false }, ['discussions']],
+    ['only the posts', { discussions: false, posts: true }, ['posts']],
+  ])('enabledTabs() and tabItems() list %s', (_which, types, tabs) => {
+    app.forum.pushAttributes({ 'fof-bookmarks.discussionBookmarks': types.discussions, 'fof-bookmarks.postBookmarks': types.posts });
+    const page = new BookmarksPage();
+
+    expect(page.enabledTabs()).toEqual(tabs);
+    expect(Object.keys(page.tabItems().toObject())).toEqual(tabs);
+  });
 });
 
-describe('selectTab', () => {
-  const both = { discussions: true, posts: true };
+describe('switching tabs through the router', () => {
+  const root = document.createElement('div');
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   const requestedTypes = () => jest.mocked(app.store.find).mock.calls.map(([type]) => type);
-  let instance: BookmarksPage;
-  const capture = (vnode: Mithril.Vnode<{}, BookmarksPage>) => {
-    instance = vnode.state;
-  };
+  const activeTab = () => root.querySelector('.IndexPage-toolbar .Button.active')?.getAttribute('href');
+  let oninit: jest.SpiedFunction<typeof BookmarksPage.prototype.oninit>;
+  let page: BookmarksPage;
+  let finishLoading: () => void;
 
-  beforeEach(() => {
-    window.history.replaceState({ key: 1 }, '', '/bookmarks');
+  beforeAll(() => {
+    const other = { view: () => m('.Other') };
+
+    m.route(root, '/other', {
+      ...mapRoutes({ 'fof-bookmarks': app.routes['fof-bookmarks'] }),
+      '/other': other,
+      '/slow': { onmatch: () => new Promise<typeof other>((resolve) => (finishLoading = () => resolve(other))) },
+    });
   });
 
-  it('shows the other list without a new history entry', () => {
-    const page = render(undefined, both, capture);
+  afterAll(() => {
+    m.mount(root, null);
+  });
+
+  beforeEach(async () => {
+    app.forum.pushAttributes({ 'fof-bookmarks.discussionBookmarks': true, 'fof-bookmarks.postBookmarks': true });
+    m.route.set('/other');
+    await settle();
+
+    oninit = jest.spyOn(BookmarksPage.prototype, 'oninit');
+    m.route.set('/bookmarks', null, { state: { key: 1 } });
+    await settle();
+    page = oninit.mock.contexts[0] as BookmarksPage;
+  });
+
+  it('selectTab() keeps the page and the history entry', async () => {
     const entries = window.history.length;
 
-    instance.selectTab('posts');
-    page.redraw();
+    page.selectTab('posts');
+    await settle();
 
-    expect(page).toHaveElement('.PostList');
-    expect(page).not.toHaveElement('.DiscussionList');
-    expect(page).toHaveElementAttr('.IndexPage-toolbar .Button.active', 'href', '/bookmarks?tab=posts');
+    expect(m.route.get()).toBe('/bookmarks?tab=posts');
     expect(window.location.pathname + window.location.search).toBe('/bookmarks?tab=posts');
+    expect(app.history.getCurrent().url).toBe('/bookmarks?tab=posts');
+    expect(activeTab()).toBe('/bookmarks?tab=posts');
+    expect(root.querySelector('.PostList')).not.toBeNull();
+    expect(oninit).toHaveBeenCalledTimes(1);
     expect(window.history.length).toBe(entries);
     expect(window.history.state).toEqual({ key: 1 });
-    expect(app.history.getCurrent().url).toBe('/bookmarks?tab=posts');
+  });
+
+  it.each([
+    ['with a forced link', { key: 1 }],
+    ['without one', null],
+  ])('an unforced link opens the discussions again after the page was opened %s', async (_how, state) => {
+    m.route.set('/bookmarks', null, { replace: true, state });
+    await settle();
+    page = oninit.mock.contexts.at(-1) as BookmarksPage;
+    page.selectTab('posts');
+    await settle();
+    expect(activeTab()).toBe('/bookmarks?tab=posts');
+
+    m.route.set('/bookmarks');
+    await settle();
+
+    expect(m.route.get()).toBe('/bookmarks');
+    expect(activeTab()).toBe('/bookmarks');
+    expect(root.querySelector('.DiscussionList')).not.toBeNull();
+  });
+
+  it('selectTab() replaces a navigation that is still loading', async () => {
+    m.route.set('/slow');
+    await settle();
+    page.selectTab('posts');
+    finishLoading();
+    await settle();
+
+    expect(m.route.get()).toBe('/bookmarks?tab=posts');
+    expect(window.location.pathname + window.location.search).toBe('/bookmarks?tab=posts');
+    expect(activeTab()).toBe('/bookmarks?tab=posts');
+  });
+
+  it('selectTab() ignores a tab that is off', async () => {
+    app.forum.pushAttributes({ 'fof-bookmarks.postBookmarks': false });
+
+    page.selectTab('posts');
+    await settle();
+
+    expect(m.route.get()).toBe('/bookmarks');
+    expect(requestedTypes()).toEqual(['discussions']);
   });
 
   it('loads each list once, even when it is empty', async () => {
-    render(undefined, both, capture);
-    await new Promise((resolve) => setTimeout(resolve));
-
     for (const tab of ['posts', 'discussions', 'posts'] as const) {
-      instance.selectTab(tab);
-      await new Promise((resolve) => setTimeout(resolve));
+      page.selectTab(tab);
+      await settle();
     }
 
     expect(requestedTypes()).toEqual(['discussions', 'posts']);
   });
 
-  it('ignores a tab that is off', () => {
-    const page = render(undefined, { discussions: true, posts: false }, capture);
+  it('loads a list again when a bookmark in it was removed', async () => {
+    const discussion = new Discussion({ type: 'discussions', id: '1', attributes: { bookmarked: true } });
+    jest.spyOn(BookmarksPage.prototype, 'content').mockReturnValue(null);
+    jest
+      .mocked(app.store.find)
+      .mockImplementation((async (type: string) => Object.assign(type === 'discussions' ? [discussion] : [], { payload: { data: [] } })) as never);
+    m.route.set('/bookmarks', null, { state: { key: 2 } });
+    await settle();
+    page = oninit.mock.contexts.at(-1) as BookmarksPage;
+    jest.mocked(app.store.find).mockClear();
 
-    instance.selectTab('posts');
-    page.redraw();
+    const reopen = async () => {
+      page.selectTab('posts');
+      await settle();
+      page.selectTab('discussions');
+      await settle();
+    };
 
-    expect(page).toHaveElement('.DiscussionList');
-    expect(window.location.search).toBe('');
-    expect(requestedTypes()).toEqual(['discussions']);
+    await reopen();
+    expect(requestedTypes()).toEqual(['posts']);
+
+    discussion.pushAttributes({ bookmarked: false });
+    await reopen();
+    expect(requestedTypes()).toEqual(['posts', 'discussions']);
   });
 });

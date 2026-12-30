@@ -64,4 +64,19 @@ describe('BookmarksPageResolver', () => {
     expect(routeSet).not.toHaveBeenCalled();
     expect(defaultOnmatch).toHaveBeenCalledWith({}, '/bookmarks', '/bookmarks');
   });
+
+  it('leaves only the tab out of the page key', () => {
+    const route = app.routes['fof-bookmarks'];
+    const resolver = new route.resolverClass!(route.component, 'fof-bookmarks');
+    const param = jest.spyOn(m.route, 'param');
+    const key = (params: Record<string, unknown>) => {
+      param.mockReturnValue(params as never);
+      return resolver.makeKey();
+    };
+
+    expect(key({ tab: 'posts' })).toBe(key({}));
+    expect(key({ tab: 'posts', key: 1 })).toBe(key({ key: 1 }));
+    expect(key({ key: 1 })).not.toBe(key({ key: 2 }));
+    expect(key({ sort: 'oldest' })).not.toBe(key({}));
+  });
 });
