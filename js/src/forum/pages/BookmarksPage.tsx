@@ -34,16 +34,16 @@ function enabledTabs(): BookmarksTab[] {
  * by the same filter on the post searcher.
  */
 export default class BookmarksPage extends Page {
-  private tab: BookmarksTab = 'discussions';
-  private discussions!: DiscussionListState;
-  private posts!: BookmarkedPostListState;
+  tab: BookmarksTab = 'discussions';
+  protected discussions!: DiscussionListState;
+  protected posts!: BookmarkedPostListState;
 
   oninit(vnode: Mithril.Vnode<IPageAttrs, this>): void {
     super.oninit(vnode);
 
-    // `LinkButton` defaults to `force: true`, so switching tabs re-runs the route and
-    // this method. The active tab is therefore read from the URL rather than tracked as
-    // mutable state, which also makes /bookmarks?tab=posts work as a direct link.
+    // The default tabs are `LinkButton`s, which default to `force: true`, so they re-run the
+    // route and this method. `selectTab()` switches without that, and keeps the URL in step
+    // so that /bookmarks?tab=posts works as a direct link and when navigating back.
     const tabs = enabledTabs();
     const requested = m.route.param('tab');
 
@@ -71,11 +71,7 @@ export default class BookmarksPage extends Page {
     // that markup by hand here dropped those classes and shifted the button.
     return (
       <PageStructure className="BookmarksPage IndexPage" hero={() => this.hero()} sidebar={() => <IndexSidebar />}>
-        {enabledTabs().length > 1 && (
-          <div className="IndexPage-toolbar">
-            <ul className="IndexPage-toolbar-view">{listItems(this.tabItems().toArray())}</ul>
-          </div>
-        )}
+        {enabledTabs().length > 1 && this.toolbar()}
         {this.content()}
       </PageStructure>
     );
@@ -85,7 +81,18 @@ export default class BookmarksPage extends Page {
     return <BookmarksPageHero />;
   }
 
-  private tabItems(): ItemList<Mithril.Children> {
+  /**
+   * The tab switcher. Only rendered when more than one tab is enabled.
+   */
+  toolbar(): Mithril.Children {
+    return (
+      <div className="IndexPage-toolbar">
+        <ul className="IndexPage-toolbar-view">{listItems(this.tabItems().toArray())}</ul>
+      </div>
+    );
+  }
+
+  tabItems(): ItemList<Mithril.Children> {
     const items = new ItemList<Mithril.Children>();
 
     TABS.forEach((tab, index) => {
@@ -109,7 +116,26 @@ export default class BookmarksPage extends Page {
     return items;
   }
 
-  private tabHref(tab: BookmarksTab): string {
+  /**
+   * Switches tabs in place: the page is not rebuilt, so lists that are already loaded are
+   * kept, and the URL is replaced rather than added to the browser history.
+   */
+  selectTab(tab: BookmarksTab): void {
+    if (tab === this.tab || !enabledTabs().includes(tab)) return;
+
+    this.tab = tab;
+    this.loadCurrentTab();
+
+    const url = this.tabHref(tab);
+
+    window.history.replaceState(window.history.state, '', url);
+    // `m.route.get()`, the default URL here, does not see `replaceState()`.
+    app.history.push('fof-bookmarks', extractText(app.translator.trans('fof-bookmarks.forum.page.title')), url);
+
+    m.redraw();
+  }
+
+  tabHref(tab: BookmarksTab): string {
     return app.route('fof-bookmarks', tab === 'discussions' ? {} : { tab });
   }
 
@@ -117,7 +143,7 @@ export default class BookmarksPage extends Page {
    * Both tabs render through core's list components, which already handle the initial
    * loading indicator, the empty placeholder, pagination and the per-item markup.
    */
-  private content(): Mithril.Children {
+  content(): Mithril.Children {
     return this.tab === 'discussions' ? <DiscussionList state={this.discussions} /> : <PostList state={this.posts} />;
   }
 
@@ -125,10 +151,11 @@ export default class BookmarksPage extends Page {
    * Each list is only fetched when its tab is first opened, so opening the page does not
    * pay for results the user may never look at.
    */
-  private loadCurrentTab(): void {
+  protected loadCurrentTab(): void {
     const state = this.tab === 'discussions' ? this.discussions : this.posts;
 
-    if (state.isInitialLoading() || state.hasItems()) return;
+    // A loaded list keeps its page even when it is empty.
+    if (state.isInitialLoading() || state.getPages().length) return;
 
     state.refresh().then(() => m.redraw());
   }
