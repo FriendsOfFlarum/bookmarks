@@ -82,23 +82,31 @@ export default class BookmarkButton extends Component<BookmarkButtonAttrs> {
     const message = app.translator.trans(`fof-bookmarks.forum.alert.${bookmarked ? 'added' : 'removed'}`);
 
     // Offering a link to the bookmarks page is pointless when already looking at it.
-    const controls =
-      app.current.get('routeName') === 'fof-bookmarks'
-        ? []
-        : [
-            <Button
-              className="Button Button--link"
-              onclick={() => {
-                m.route.set(app.route('fof-bookmarks'));
-                // Dismissing on navigation stops the alert outliving the page it refers to.
-                app.alerts.dismiss(alert);
-              }}
-            >
-              {app.translator.trans('fof-bookmarks.forum.alert.show_bookmarks')}
-            </Button>,
-          ];
+    if (app.current.get('routeName') === 'fof-bookmarks') {
+      const alert = app.alerts.show({ type: 'success' }, message);
+      setTimeout(() => app.alerts.dismiss(alert), 5000);
 
-    const alert = app.alerts.show({ type: 'success', controls }, message);
+      return;
+    }
+
+    const alert = app.alerts.show(
+      {
+        type: 'success',
+        controls: [
+          <Button
+            className="Button Button--link"
+            onclick={() => {
+              m.route.set(app.route('fof-bookmarks'));
+              // Dismissing on navigation stops the alert outliving the page it refers to.
+              app.alerts.dismiss(alert);
+            }}
+          >
+            {app.translator.trans('fof-bookmarks.forum.alert.show_bookmarks')}
+          </Button>,
+        ],
+      },
+      message
+    );
 
     setTimeout(() => app.alerts.dismiss(alert), 5000);
   }
