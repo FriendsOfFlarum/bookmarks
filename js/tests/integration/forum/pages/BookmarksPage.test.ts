@@ -60,6 +60,8 @@ describe('BookmarksPage', () => {
   });
 
   it('lets an extension replace the tabs and switch them in place', () => {
+    // Lets `restoreAllMocks()` undo the `extend()`.
+    jest.spyOn(BookmarksPage.prototype, 'toolbarItems');
     extendMethod(BookmarksPage.prototype, 'toolbarItems', function (items) {
       items.setContent('tabs', m('button.CustomTabs', { onclick: () => this.selectTab('posts') }));
     });
@@ -72,6 +74,7 @@ describe('BookmarksPage', () => {
 
     expect(page).toHaveElement('.PostList');
     expect(window.location.pathname + window.location.search).toBe('/bookmarks?tab=posts');
+    expect(app.history.getCurrent().url).toBe('/bookmarks?tab=posts');
     expect(window.history.length).toBe(entries);
   });
 });

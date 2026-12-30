@@ -37,7 +37,7 @@ export default class BookmarksPage extends Page {
   oninit(vnode: Mithril.Vnode<IPageAttrs, this>): void {
     super.oninit(vnode);
 
-    // `LinkButton` defaults to `force: true`, so switching tabs re-runs the route and
+    // `LinkButton` defaults to `force: true`, so switching the default tabs re-runs the route and
     // this method. The active tab is therefore read from the URL rather than tracked as
     // mutable state, which also makes /bookmarks?tab=posts work as a direct link.
     const tabs = this.enabledTabs();
@@ -81,6 +81,9 @@ export default class BookmarksPage extends Page {
     return TABS.filter((tab) => (tab === 'discussions' ? discussionBookmarksEnabled() : postBookmarksEnabled()));
   }
 
+  /**
+   * Only rendered when both bookmark types are on.
+   */
   toolbarItems(): ItemList<Mithril.Children> {
     const items = new ItemList<Mithril.Children>();
 
@@ -119,8 +122,11 @@ export default class BookmarksPage extends Page {
 
   /**
    * Switches tabs without rebuilding the page, for extensions that replace the tab bar.
+   * Only the address changes: `m.route.get()` and `m.route.param()` keep the old tab.
    */
   selectTab(tab: BookmarksTab): void {
+    if (!this.enabledTabs().includes(tab)) return;
+
     this.tab = tab;
     this.loadCurrentTab();
 
