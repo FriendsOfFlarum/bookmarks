@@ -24,27 +24,23 @@ const TAB_ICONS: Record<BookmarksTab, string> = {
   posts: 'far fa-comment',
 };
 
-function enabledTabs(): BookmarksTab[] {
-  return TABS.filter((tab) => (tab === 'discussions' ? discussionBookmarksEnabled() : postBookmarksEnabled()));
-}
-
 /**
  * Discussions reuse core's `DiscussionList` via the `bookmarked` filter, so sorting and
  * pagination behave exactly as they do on the index. Posts use their own list state driven
  * by the same filter on the post searcher.
  */
 export default class BookmarksPage extends Page {
-  private tab: BookmarksTab = 'discussions';
-  private discussions!: DiscussionListState;
-  private posts!: BookmarkedPostListState;
+  tab: BookmarksTab = 'discussions';
+  protected discussions!: DiscussionListState;
+  protected posts!: BookmarkedPostListState;
 
   oninit(vnode: Mithril.Vnode<IPageAttrs, this>): void {
     super.oninit(vnode);
 
-    // `LinkButton` defaults to `force: true`, so switching tabs re-runs the route and
+    // `LinkButton` defaults to `force: true`, so switching the default tabs re-runs the route and
     // this method. The active tab is therefore read from the URL rather than tracked as
     // mutable state, which also makes /bookmarks?tab=posts work as a direct link.
-    const tabs = enabledTabs();
+    const tabs = this.enabledTabs();
     const requested = m.route.param('tab');
 
     this.tab = tabs.find((tab) => tab === requested) ?? tabs[0];
@@ -71,11 +67,7 @@ export default class BookmarksPage extends Page {
     // that markup by hand here dropped those classes and shifted the button.
     return (
       <PageStructure className="BookmarksPage IndexPage" hero={() => this.hero()} sidebar={() => <IndexSidebar />}>
-        {enabledTabs().length > 1 && (
-          <div className="IndexPage-toolbar">
-            <ul className="IndexPage-toolbar-view">{listItems(this.tabItems().toArray())}</ul>
-          </div>
-        )}
+        {this.enabledTabs().length > 1 && <div className="IndexPage-toolbar">{this.toolbarItems().toArray()}</div>}
         {this.content()}
       </PageStructure>
     );
@@ -85,10 +77,25 @@ export default class BookmarksPage extends Page {
     return <BookmarksPageHero />;
   }
 
-  private tabItems(): ItemList<Mithril.Children> {
+  enabledTabs(): BookmarksTab[] {
+    return TABS.filter((tab) => (tab === 'discussions' ? discussionBookmarksEnabled() : postBookmarksEnabled()));
+  }
+
+  /**
+   * Only rendered when both bookmark types are on.
+   */
+  toolbarItems(): ItemList<Mithril.Children> {
     const items = new ItemList<Mithril.Children>();
 
-    TABS.forEach((tab, index) => {
+    items.add('tabs', <ul className="IndexPage-toolbar-view">{listItems(this.tabItems().toArray())}</ul>, 100);
+
+    return items;
+  }
+
+  tabItems(): ItemList<Mithril.Children> {
+    const items = new ItemList<Mithril.Children>();
+
+    this.enabledTabs().forEach((tab, index) => {
       const active = this.tab === tab;
 
       items.add(
@@ -109,26 +116,38 @@ export default class BookmarksPage extends Page {
     return items;
   }
 
-  private tabHref(tab: BookmarksTab): string {
+  tabHref(tab: BookmarksTab): string {
     return app.route('fof-bookmarks', tab === 'discussions' ? {} : { tab });
+  }
+
+  /**
+   * Switches tabs without rebuilding the page, for extensions that replace the tab bar.
+   * Only the address changes: `m.route.get()` and `m.route.param()` keep the old tab.
+   */
+  selectTab(tab: BookmarksTab): void {
+    if (!this.enabledTabs().includes(tab)) return;
+
+    this.tab = tab;
+    this.loadCurrentTab();
+
+    window.history.replaceState(null, '', this.tabHref(tab));
+    app.history.getCurrent().url = this.tabHref(tab);
   }
 
   /**
    * Both tabs render through core's list components, which already handle the initial
    * loading indicator, the empty placeholder, pagination and the per-item markup.
    */
-  private content(): Mithril.Children {
+  content(): Mithril.Children {
     return this.tab === 'discussions' ? <DiscussionList state={this.discussions} /> : <PostList state={this.posts} />;
   }
 
   /**
-   * Each list is only fetched when its tab is first opened, so opening the page does not
+   * Each list is only fetched when its tab is opened, so opening the page does not
    * pay for results the user may never look at.
    */
-  private loadCurrentTab(): void {
+  protected loadCurrentTab(): void {
     const state = this.tab === 'discussions' ? this.discussions : this.posts;
-
-    if (state.isInitialLoading() || state.hasItems()) return;
 
     state.refresh().then(() => m.redraw());
   }
