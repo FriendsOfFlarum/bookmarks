@@ -1,7 +1,5 @@
 import LinkButton from 'flarum/common/components/LinkButton';
 import Page, { type IPageAttrs } from 'flarum/common/components/Page';
-import type Discussion from 'flarum/common/models/Discussion';
-import Post from 'flarum/common/models/Post';
 import listItems from 'flarum/common/helpers/listItems';
 import ItemList from 'flarum/common/utils/ItemList';
 import classList from 'flarum/common/utils/classList';
@@ -39,6 +37,14 @@ export default class BookmarksPage extends Page {
   oninit(vnode: Mithril.Vnode<IPageAttrs, this>): void {
     super.oninit(vnode);
 
+    // `LinkButton` defaults to `force: true`, so switching tabs re-runs the route and
+    // this method. The active tab is therefore read from the URL rather than tracked as
+    // mutable state, which also makes /bookmarks?tab=posts work as a direct link.
+    const tabs = this.enabledTabs();
+    const requested = m.route.param('tab');
+
+    this.tab = tabs.find((tab) => tab === requested) ?? tabs[0];
+
     // The backend exposes a `bookmarked` filter; `is:bookmarked` is only the gambit text
     // the search box translates into it, so the filter is passed directly here.
     //
@@ -48,21 +54,10 @@ export default class BookmarksPage extends Page {
     this.discussions = new DiscussionListState({ filter: { bookmarked: true } });
     this.posts = new BookmarkedPostListState();
 
-    this.openRequestedTab();
+    this.loadCurrentTab();
 
+    app.history.push('fof-bookmarks', extractText(app.translator.trans('fof-bookmarks.forum.page.title')));
     app.setTitle(extractText(app.translator.trans('fof-bookmarks.forum.page.title')));
-  }
-
-  onbeforeupdate(vnode: Mithril.VnodeDOM<IPageAttrs, this>): void {
-    super.onbeforeupdate(vnode);
-
-    // `BookmarksPageResolver` keeps the page when only the tab in the URL changes.
-    if (this.requestedTab() !== this.tab) {
-      // `Page.oninit()` does this when the page is rebuilt.
-      app.drawer.hide();
-      app.modal.close();
-      this.openRequestedTab();
-    }
   }
 
   view(): Mithril.Children {
@@ -72,7 +67,7 @@ export default class BookmarksPage extends Page {
     // that markup by hand here dropped those classes and shifted the button.
     return (
       <PageStructure className="BookmarksPage IndexPage" hero={() => this.hero()} sidebar={() => <IndexSidebar />}>
-        {this.enabledTabs().length > 1 && this.toolbar()}
+        {this.enabledTabs().length > 1 && <div className="IndexPage-toolbar">{this.toolbarItems().toArray()}</div>}
         {this.content()}
       </PageStructure>
     );
@@ -82,29 +77,16 @@ export default class BookmarksPage extends Page {
     return <BookmarksPageHero />;
   }
 
-  /**
-   * Holds the tab switcher. Only rendered when more than one tab is enabled.
-   */
-  toolbar(): Mithril.Children {
-    return <div className="IndexPage-toolbar">{this.toolbarItems().toArray()}</div>;
+  enabledTabs(): BookmarksTab[] {
+    return TABS.filter((tab) => (tab === 'discussions' ? discussionBookmarksEnabled() : postBookmarksEnabled()));
   }
 
-  /**
-   * Like `toolbar()`, only rendered when more than one tab is enabled.
-   */
   toolbarItems(): ItemList<Mithril.Children> {
     const items = new ItemList<Mithril.Children>();
 
     items.add('tabs', <ul className="IndexPage-toolbar-view">{listItems(this.tabItems().toArray())}</ul>, 100);
 
     return items;
-  }
-
-  /**
-   * The tabs whose bookmark type is on. Only the two built-in tabs are supported.
-   */
-  enabledTabs(): BookmarksTab[] {
-    return TABS.filter((tab) => (tab === 'discussions' ? discussionBookmarksEnabled() : postBookmarksEnabled()));
   }
 
   tabItems(): ItemList<Mithril.Children> {
@@ -131,22 +113,19 @@ export default class BookmarksPage extends Page {
     return items;
   }
 
-  /**
-   * Switches tabs in place: the page is not rebuilt, so lists that are already loaded are
-   * kept, and the URL is replaced rather than added to the browser history. A kept list does
-   * not notice what was removed in another session.
-   */
-  selectTab(tab: BookmarksTab): void {
-    if (!this.enabledTabs().includes(tab)) return;
-
-    m.route.set(this.tabHref(tab), null, { replace: true });
+  tabHref(tab: BookmarksTab): string {
+    return app.route('fof-bookmarks', tab === 'discussions' ? {} : { tab });
   }
 
-  tabHref(tab: BookmarksTab): string {
-    // `key` comes from the history state, not the URL.
-    const { key, tab: current, ...params } = m.route.param() as Record<string, unknown>;
+  /**
+   * Switches tabs without rebuilding the page, for extensions that replace the tab bar.
+   */
+  selectTab(tab: BookmarksTab): void {
+    this.tab = tab;
+    this.loadCurrentTab();
 
-    return app.route('fof-bookmarks', tab === 'discussions' ? params : { ...params, tab });
+    window.history.replaceState(null, '', this.tabHref(tab));
+    app.history.getCurrent().url = this.tabHref(tab);
   }
 
   /**
@@ -157,41 +136,13 @@ export default class BookmarksPage extends Page {
     return this.tab === 'discussions' ? <DiscussionList state={this.discussions} /> : <PostList state={this.posts} />;
   }
 
-  protected requestedTab(): BookmarksTab {
-    const tabs = this.enabledTabs();
-    const requested = m.route.param('tab');
-
-    return tabs.find((tab) => tab === requested) ?? tabs[0];
-  }
-
-  protected openRequestedTab(): void {
-    this.tab = this.requestedTab();
-    this.loadCurrentTab();
-
-    app.history.push('fof-bookmarks', extractText(app.translator.trans('fof-bookmarks.forum.page.title')));
-  }
-
   /**
-   * Each list is only fetched when its tab is first opened, so opening the page does not
-   * pay for results the user may never look at. It is fetched again when the tab is reopened
-   * after a bookmark in it was removed or its content was deleted.
+   * Each list is only fetched when its tab is opened, so opening the page does not
+   * pay for results the user may never look at.
    */
   protected loadCurrentTab(): void {
     const state = this.tab === 'discussions' ? this.discussions : this.posts;
 
-    const pages = state.getPages();
-    const outdated = pages.some(({ items }) => items.some((item) => this.isOutdated(item)));
-
-    // A loaded list keeps its page even when it is empty.
-    if (state.isInitialLoading() || (pages.length && !outdated)) return;
-
     state.refresh().then(() => m.redraw());
-  }
-
-  protected isOutdated(item: Discussion | Post): boolean {
-    if (item.attribute('bookmarked') === false || !app.store.getById(item.data.type!, item.id()!)) return true;
-
-    // Deleting a discussion leaves its posts in the store.
-    return item instanceof Post && !item.discussion();
   }
 }
