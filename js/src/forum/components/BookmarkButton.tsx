@@ -83,7 +83,8 @@ export default class BookmarkButton extends Component<BookmarkButtonAttrs> {
 
     // Offering a link to the bookmarks page is pointless when already looking at it.
     if (app.current.get('routeName') === 'fof-bookmarks') {
-      app.alerts.show({ type: 'success' }, message);
+      const alert = app.alerts.show({ type: 'success' }, message);
+      setTimeout(() => app.alerts.dismiss(alert), 10000);
 
       return;
     }
@@ -106,5 +107,7 @@ export default class BookmarkButton extends Component<BookmarkButtonAttrs> {
       },
       message
     );
+
+    setTimeout(() => app.alerts.dismiss(alert), 10000);
   }
 }
